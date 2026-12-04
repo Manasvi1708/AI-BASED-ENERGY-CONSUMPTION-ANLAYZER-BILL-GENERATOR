@@ -1,48 +1,61 @@
-# MSPS – Smart Management System
+# ⚡ AI-Based Energy Consumption Analyzer & Bill Generator
 
-A web-based management system designed to provide a simple and user-friendly interface for managing information and performing essential operations efficiently.
+An interactive web application designed to analyze electricity consumption and estimate electricity bills. The project provides a user-friendly interface for understanding energy usage and managing consumption-related information through database integration.
 
-## 🚀 Features
+## 🚀 Overview
 
-- Clean and user-friendly interface
-- Responsive web design
-- Interactive functionality using JavaScript
-- Database integration using Supabase
-- Organized project structure
-- GitHub Pages deployment workflow
+The **AI-Based Energy Consumption Analyzer & Bill Generator** aims to make electricity consumption analysis easier by providing a digital platform for recording, analyzing, and estimating energy usage and electricity costs.
 
-## 🛠️ Tech Stack
+The application combines frontend web technologies with Supabase database integration to provide an interactive and organized experience.
+
+## ✨ Features
+
+- **Energy Consumption Analysis:** Analyze electricity consumption information.
+- **Electricity Bill Estimation:** Estimate electricity costs based on the available consumption and tariff information.
+- **Interactive Interface:** Simple and user-friendly web interface.
+- **Database Integration:** Supabase integration for database operations.
+- **Responsive Design:** Access the application through a browser on different screen sizes.
+- **Structured Database:** SQL schema for organizing application data.
+- **Deployment Support:** GitHub Actions workflow for GitHub Pages deployment.
+
+## 🛠️ Technologies Used
 
 | Technology | Purpose |
 |---|---|
-| HTML5 | Structure |
-| CSS3 | Styling and responsive design |
-| JavaScript | Frontend functionality |
+| HTML5 | Webpage structure |
+| CSS3 | Styling and responsive layout |
+| JavaScript | Application functionality |
 | Supabase | Backend and database integration |
 | SQL | Database schema |
 | Git & GitHub | Version control |
 | GitHub Actions | Deployment automation |
 
-## 📁 Project Structure
+## 📂 Project Structure
 
 ```text
-MSPS/
+AI-BASED-ENERGY-CONSUMPTION-ANLAYZER-BILL-GENERATOR/
 │
 ├── .github/
 │   └── workflows/
-│       └── deploy-pages.yml
 │
-├── .gitignore
-├── README.md
 ├── index.html
 ├── style.css
 ├── app.js
 ├── db.js
 ├── supabase_schema.sql
-└── SUPABASE_SETUP.md
+├── SUPABASE_SETUP.md
+├── .gitignore
+└── README.md
 ```
 
-## ⚙️ Getting Started
+## ⚙️ Installation and Setup
+
+### Prerequisites
+
+- A modern web browser
+- Visual Studio Code (recommended)
+- Git
+- A Supabase account
 
 ### 1. Clone the Repository
 
@@ -50,9 +63,7 @@ MSPS/
 git clone https://github.com/Manasvi1708/AI-BASED-ENERGY-CONSUMPTION-ANLAYZER-BILL-GENERATOR.git
 ```
 
-### 2. Open the Project
-
-Navigate to the project directory:
+### 2. Navigate to the Project
 
 ```bash
 cd AI-BASED-ENERGY-CONSUMPTION-ANLAYZER-BILL-GENERATOR
@@ -60,37 +71,55 @@ cd AI-BASED-ENERGY-CONSUMPTION-ANLAYZER-BILL-GENERATOR
 
 ### 3. Configure Supabase
 
-- Create a Supabase project.
-- Open the SQL Editor.
-- Execute the SQL commands provided in `supabase_schema.sql`.
-- Configure the required Supabase credentials in the project.
-- Refer to `SUPABASE_SETUP.md` for detailed setup instructions.
+1. Create a project in Supabase.
+2. Open the SQL Editor.
+3. Execute the SQL statements from `supabase_schema.sql`.
+4. Configure the required Supabase project details as explained in `SUPABASE_SETUP.md`.
+5. Verify that the database connection works correctly.
 
-**Important:** Never expose your Supabase service role key or other secret credentials in frontend code or a public GitHub repository.
+**Security Note:** Never upload private API keys, service-role keys, or database passwords to a public GitHub repository. Use only appropriately restricted public credentials in browser-side code.
 
 ### 4. Run the Application
 
-Open `index.html` in your browser or use the Live Server extension in VS Code.
+Open the project folder in Visual Studio Code.
+
+Use the Live Server extension to launch `index.html` in your browser.
+
+Alternatively, open `index.html` directly if the application does not require a local development server.
+
+## 🗄️ Database
+
+The project uses Supabase for backend and database integration.
+
+The database schema is available in:
+
+```text
+supabase_schema.sql
+```
+
+Refer to `SUPABASE_SETUP.md` for database configuration instructions.
 
 ## 🌐 Deployment
 
-The project includes a GitHub Actions workflow for GitHub Pages deployment.
+The repository includes a GitHub Actions workflow for GitHub Pages deployment.
 
 To deploy:
 
-1. Open your GitHub repository.
+1. Open the repository on GitHub.
 2. Navigate to Settings → Pages.
-3. Configure GitHub Actions as the deployment source.
-4. Push changes to the main branch.
-5. Check the Actions tab for deployment status.
+3. Select GitHub Actions as the deployment source.
+4. Push the latest changes to the configured branch.
+5. Check the Actions tab to verify deployment.
 
-## 🔮 Future Improvements
+## 🔮 Future Enhancements
 
-- Enhanced user experience and interface.
-- Additional functionality and management features.
-- Improved database operations.
-- Better security and validation.
-- Performance optimization.
+- Detailed energy consumption dashboards.
+- Historical electricity usage analysis.
+- Interactive consumption charts.
+- Improved bill estimation and tariff configuration.
+- Energy-saving recommendations.
+- Enhanced mobile responsiveness.
+- More detailed reporting features.
 
 ## 👩‍💻 Author
 
@@ -103,3 +132,7 @@ Computer Engineering Student
 ## 📄 License
 
 This project is developed for educational and learning purposes.
+
+---
+
+⭐ If you find this project interesting, consider giving the repository a star!
