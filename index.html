@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="supabase-url" content="https://jdltppjkqjdpjvzreauc.supabase.co">
+<meta name="supabase-anon-key" content="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpkbHRwcGprcWpkcGp2enJlYXVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4MDE3MjksImV4cCI6MjA5MDM3NzcyOX0.FvgEtOElnaAhdFUfnKNZUpDoPP0bdVDoj0ToTbfsy98">
+<title>AI Energy Analyzer &amp; Bill Generator</title>
+<link href="[fonts.googleapis.com](https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap)" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="db.js"></script>
+
+<style>
+@media print {
+  .print-hide {
+    display: none !important;
+  }
+  /* Hide address field in bill during print */
+  #b-address {
+    display: none !important;
+  }
+  /* Force page break before bill output section */
+  #bill-output {
+    break-before: page;
+    page-break-before: always;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-icon">⚡</div>
+  <div class="header-text">
+    <h1>AI <span>Energy</span> Analyzer</h1>
+    <p>Smart Consumption Analysis &amp; Bill Generation</p>
+  </div>
+  <div class="nav-bar print-hide" id="nav-bar">
+    <div class="badge">● Connecting...</div>
+  </div>
+</header>
+
+<!-- ====== LOGIN PAGE ====== -->
+<div class="page active" id="page-login">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-title">Welcome to <span>Energy</span> AI</div>
+      <div class="login-subtitle">
+        Sign in or create an account to continue
+        <div class="db-badge" style="margin:8px auto 0;width:fit-content;">
+          <span class="db-dot"></span> Database: Connecting...
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-login-btn" onclick="switchTab('login')">Sign In</button>
+        <button class="tab-btn" id="tab-reg-btn" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- Sign In -->
+      <div id="login-form">
+        <div class="alert alert-error" id="login-error"></div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email" inputmode="email" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button class="btn btn-primary" id="login-btn" onclick="handleLogin()">
+          <span class="spinner" id="login-spinner"></span>
+          <span id="login-btn-text">⚡ Sign In</span>
+        </button>
+      </div>
+
+      <!-- Register -->
+      <div id="register-form" style="display:none;">
+        <div class="alert alert-error" id="register-error"></div>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="reg-name" placeholder="Arjun Mehta" autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="reg-email" placeholder="you@example.com" autocomplete="email" inputmode="email" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="reg-password" placeholder="Min. 6 characters" autocomplete="new-password" />
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input type="password" id="reg-confirm" placeholder="Repeat password" autocomplete="new-password" />
+        </div>
+        <button class="btn btn-primary" id="register-btn" onclick="handleRegister()">
+          <span class="spinner" id="register-spinner"></span>
+          <span id="register-btn-text">🚀 Create Account</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ====== APP PAGE ====== -->
+<div class="page" id="page-app">
+<div class="main">
+
+  <div id="page1" style="display: contents;">
+  <div class="panel print-hide">
+    <div class="panel-title">Consumer Profile</div>
+    <div class="form-group"><label>Full Name</label><input type="text" id="name" placeholder="e.g. Arjun Mehta" autocomplete="name" /></div>
+    <div class="form-group"><label>Consumer ID</label><input type="text" id="consumer-id" placeholder="e.g. MH-2024-5892" /></div>
+    <div class="form-group"><label>Address</label><input type="text" id="address" placeholder="e.g. 12 Marine Drive, Mumbai" autocomplete="street-address" /></div>
+    <div class="form-group">
+      <label>Billing Month</label>
+      <!-- Android-friendly month picker: two selects instead of input[type=month] -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" id="month-selects">
+        <select id="month-select">
+          <option value="01">January</option><option value="02">February</option>
+          <option value="03">March</option><option value="04">April</option>
+          <option value="05">May</option><option value="06">June</option>
+          <option value="07">July</option><option value="08">August</option>
+          <option value="09">September</option><option value="10">October</option>
+          <option value="11">November</option><option value="12">December</option>
+        </select>
+        <select id="year-select"></select>
+      </div>
+      <input type="hidden" id="billing-month" />
+    </div>
+    <div class="form-group"><label>Connection Type</label>
+      <select id="connection-type" onchange="updateRateByConnectionType()">
+        <option value="residential">Residential</option>
+        <option value="commercial">Commercial</option>
+        <option value="industrial">Industrial</option>
+      </select>
+    </div>
+    <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+      <div>
+        <label>Res Rate</label>
+        <input type="number" id="resRate" value="6.50" step="0.01" onchange="saveRatesLocally(); updateRateByConnectionType()" style="font-size: 14px;" />
+      </div>
+      <div>
+        <label>Com Rate</label>
+        <input type="number" id="comRate" value="14.03" step="0.01" onchange="saveRatesLocally(); updateRateByConnectionType()" style="font-size: 14px;" />
+      </div>
+      <div>
+        <label>Ind Rate</label>
+        <input type="number" id="indRate" value="10.78" step="0.01" onchange="saveRatesLocally(); updateRateByConnectionType()" style="font-size: 14px;" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Electricity Rate (₹ per kWh) <span id="rate-auto-label" style="font-size:10px;color:var(--accent);font-weight:400;"></span></label>
+      <input type="number" id="rate" value="6.50" step="0.01" min="0" inputmode="decimal" readonly />
+    </div>
+    <div class="section-divider"></div>
+    <div class="panel-title">Appliances</div>
+    <div class="appliance-header">
+      <span style="font-size:10px;font-weight:600;color:var(--dim);letter-spacing:0.5px;text-transform:uppercase;">Appliance</span>
+      <span id="power-unit-header" style="font-size:10px;font-weight:600;color:var(--dim);letter-spacing:0.5px;text-transform:uppercase;">Watts</span>
+      <span style="font-size:10px;font-weight:600;color:var(--dim);letter-spacing:0.5px;text-transform:uppercase;">Hrs/Day</span>
+      <span></span>
+    </div>
+    <div id="appliance-list"></div>
+    <button class="btn btn-secondary print-hide" onclick="addAppliance()" style="margin-top:10px;width:100%;">＋ Add Appliance</button>
+    <button class="btn btn-primary print-hide" onclick="analyze()" style="margin-top:10px;">⚡ Analyze &amp; Generate Bill</button>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Consumption Dashboard</div>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-value" id="stat-daily">0.00</span><span class="stat-label">kWh / Day</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-monthly">0.00</span><span class="stat-label">kWh / Month</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-cost">₹0.00</span><span class="stat-label">Est. Cost</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-co2">0.0</span><span class="stat-label">kg CO₂ / Month</span></div>
+    </div>
+    <div class="chart-container">
+      <div class="bar-chart" id="bar-chart">
+        <div style="color:var(--dim);font-size:11px;align-self:center;width:100%;text-align:center;font-weight:300;font-style:italic;">Add appliances and click Analyze to see chart</div>
+      </div>
+    </div>
+    <div class="section-divider"></div>
+    <div id="ai-analysis">
+      <div class="panel-title">AI Efficiency Report</div>
+      <div class="score-circle"><span class="score-num" id="efficiency-score">--</span><span class="score-sub">Efficiency</span></div>
+      <div class="efficiency-bar"><div class="efficiency-fill" id="efficiency-fill" style="width:0%"></div></div>
+      <div style="margin-top:14px;" id="ai-tips-container"></div>
+      <div class="btn-row">
+        <button class="btn btn-orange print-hide" onclick="generateBill()">🧾 Generate Bill</button>
+        <button class="btn btn-secondary print-hide" onclick="exportCSV()">📥 Export CSV</button>
+        <button class="btn btn-danger print-hide" onclick="resetAll()">🔄 Reset</button>
+      </div>
+    </div>
+  </div>
+  </div> <!-- End page1 -->
+
+  <div class="full-width" id="bill-output">
+    <div class="bill-box" id="bill-content">
+      <div id="page2" style="display: contents;">
+      <div class="bill-header">
+        <div style="font-size:13px;color:var(--accent);margin-bottom:4px;letter-spacing:2px;text-transform:uppercase;font-weight:700;font-family:'DM Serif Display',serif;">⚡ MSPS-Smart Volt Energy Solutions</div>
+        <div style="font-size:10px;color:var(--dim);margin-bottom:8px;letter-spacing:1.5px;text-transform:uppercase;font-weight:500;">Authorized Electricity Distribution — Smart Bill</div>
+        <h2>Energy Consumption Bill</h2>
+        <div style="font-size:11px;color:var(--dim);margin-top:6px;font-weight:300;" id="bill-date-range"></div>
+      </div>
+      <div class="bill-info-grid" id="bill-info-grid">
+        <div class="bill-row"><span class="label">Consumer Name</span><span class="value" id="b-name">—</span></div>
+        <div class="bill-row"><span class="label">Consumer ID</span><span class="value" id="b-id">—</span></div>
+        <div class="bill-row"><span class="label">Address</span><span class="value" id="b-address">—</span></div>
+        <div class="bill-row"><span class="label">Connection Type</span><span class="value" id="b-conn">—</span></div>
+        <div class="bill-row"><span class="label">Rate per kWh</span><span class="value" id="b-rate">—</span></div>
+        <div class="bill-row"><span class="label">Bill Date</span><span class="value" id="b-billdate">—</span></div>
+      </div>
+      <div style="font-size:10px;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;font-weight:600;margin:14px 0 8px;">Appliance Breakdown</div>
+      <div class="appliance-bill-list" id="b-appliances"></div>
+      <div class="bill-row" style="margin-top:14px;"><span class="label">Total Units Consumed</span><span class="value" id="b-units">—</span></div>
+      <div class="bill-row"><span class="label">Energy Charges</span><span class="value" id="b-energy-charge">—</span></div>
+      <div class="bill-row"><span class="label">Transmission Loss (12%)</span><span class="value" id="b-transmission">—</span></div>
+      <div class="bill-row"><span class="label">Meter Rent</span><span class="value" id="b-meter-rent">—</span></div>
+      <div class="bill-row"><span class="label">Fixed Service Charge</span><span class="value" id="b-fixed">—</span></div>
+      <div class="bill-row"><span class="label">GST (18%)</span><span class="value" id="b-gst">—</span></div>
+      <div class="bill-row"><span class="label">Electricity Duty (2%)</span><span class="value" id="b-duty">—</span></div>
+      <div class="bill-total"><span>Total Amount Due</span><span id="b-total">₹0.00</span></div>
+
+      <div style="text-align:center;margin-top:20px;font-size:11px;color:var(--dim);border-top:1px dashed var(--border);padding-top:14px;font-weight:300;">
+        💡 AI Tip: <span id="b-ai-tip">Pay before due date to avoid late fees.</span><br><br>
+        <span style="font-family:'DM Serif Display',serif;font-size:10px;color:var(--accent);opacity:0.6;letter-spacing:2px;">MSPS-Smart Volt Energy Solutions — Powered by AI Energy Analyzer v3.0</span>
+      </div>
+      </div> <!-- End page2 -->
+
+      <div id="page3" style="display: contents;">
+      <!-- PAYMENT SECTION with Barcode -->
+      <div id="bill-payment-section" style="margin-top:20px;border-top:1px dashed var(--border);padding-top:16px;">
+        <div style="text-align:center;margin-bottom:14px;">
+          <div style="font-size:10px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;font-weight:600;margin-bottom:10px;">Payment Barcode</div>
+          <!-- Barcode SVG generated from consumer ID + amount -->
+          <div id="bill-barcode-wrap" style="background:white;border-radius:8px;padding:12px 16px;display:inline-block;min-width:220px;">
+            <canvas id="bill-barcode-canvas" width="220" height="60"></canvas>
+            <div style="font-size:10px;color:#0d1b3e;margin-top:5px;font-weight:700;letter-spacing:1.5px;">MSPS-SMART VOLT ENERGY SOLUTIONS</div>
+            <div id="barcode-ref-text" style="font-size:9px;color:#666;margin-top:2px;font-family:monospace;"></div>
+          </div>
+        </div>
+
+        <!-- Pay Now Section -->
+        <div style="background:rgba(201,168,76,0.06);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px;">
+          <div style="font-size:12px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">💳 Pay Bill Now</div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label style="font-size:10px;">Payment Method</label>
+            <select id="pay-method" style="font-size:14px;" onchange="onPayMethodChange()">
+              <option value="upi">UPI / QR Code</option>
+              <option value="netbank">Net Banking</option>
+              <option value="card">Debit / Credit Card</option>
+              <option value="wallet">Digital Wallet</option>
+            </select>
+          </div>
+          <div id="pay-upi-section">
+            <div class="form-group" style="margin-bottom:10px;">
+              <label style="font-size:10px;">UPI ID</label>
+              <input type="text" id="pay-upi-id" placeholder="e.g. 9876543210@upi" style="font-size:14px;" />
+            </div>
+          </div>
+          <div id="pay-card-section" style="display:none;">
+            <div class="form-group" style="margin-bottom:10px;">
+              <label style="font-size:10px;">Card Number</label>
+              <input type="text" id="pay-card-num" placeholder="XXXX XXXX XXXX XXXX" maxlength="19" inputmode="numeric" style="font-size:14px;" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label style="font-size:10px;">Expiry (MM/YY)</label>
+                <input type="text" id="pay-card-exp" placeholder="MM/YY" maxlength="5" style="font-size:14px;" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label style="font-size:10px;">CVV</label>
+                <input type="password" id="pay-card-cvv" placeholder="•••" maxlength="3" inputmode="numeric" style="font-size:14px;" />
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary print-hide" onclick="processPayment()" style="margin-top:12px;font-size:13px;">
+            <span class="spinner" id="pay-spinner"></span>
+            <span id="pay-btn-text">⚡ Pay Now</span>
+          </button>
+          <div class="alert" id="pay-alert" style="margin-top:10px;font-size:12px;"></div>
+        </div>
+
+        <!-- EMI / Loan Section -->
+        <div style="background:rgba(30,49,96,0.6);border:1px solid var(--border);border-radius:10px;padding:14px;">
+          <div style="font-size:12px;font-weight:700;color:var(--accent2);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">🏦 Can't Pay Now? Easy Loan / EMI</div>
+          <div style="font-size:11px;color:var(--dim);margin-bottom:10px;font-weight:300;">Split your bill into easy monthly installments — no hidden charges.</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label style="font-size:10px;">EMI Tenure</label>
+              <select id="emi-tenure" style="font-size:14px;" onchange="calcEMI()">
+                <option value="3">3 Months</option>
+                <option value="6">6 Months</option>
+                <option value="12">12 Months</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label style="font-size:10px;">Interest Rate</label>
+              <select id="emi-rate" style="font-size:14px;" onchange="calcEMI()">
+                <option value="0">0% (Govt. Scheme)</option>
+                <option value="6">6% p.a.</option>
+                <option value="12">12% p.a.</option>
+              </select>
+            </div>
+          </div>
+          <div id="emi-calc-result" style="background:rgba(201,168,76,0.08);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;display:none;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span style="color:var(--dim);">Monthly EMI</span><span style="color:var(--accent);font-weight:700;" id="emi-monthly-val">—</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span style="color:var(--dim);">Total Payable</span><span style="color:var(--text);font-weight:600;" id="emi-total-val">—</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--dim);">Total Interest</span><span style="color:var(--dim);" id="emi-interest-val">—</span></div>
+          </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label style="font-size:10px;">Loan Applicant Name</label>
+            <input type="text" id="loan-name" placeholder="Full name as per Aadhaar" style="font-size:14px;" />
+          </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label style="font-size:10px;">Mobile Number</label>
+            <input type="tel" id="loan-mobile" placeholder="10-digit mobile" maxlength="10" inputmode="numeric" style="font-size:14px;" />
+          </div>
+          <button class="btn btn-secondary print-hide" onclick="applyLoan()" style="width:100%;font-size:13px;">
+            <span class="spinner" id="loan-spinner"></span>
+            <span id="loan-btn-text">🏦 Apply for EMI / Loan</span>
+          </button>
+          <div class="alert" id="loan-alert" style="margin-top:10px;font-size:12px;"></div>
+        </div>
+      </div>
+      </div> <!-- End page3 -->
+    </div>
+    <div class="btn-row print-hide" style="margin-top:14px;justify-content:center;">
+      <button class="btn btn-primary" style="width:auto;" onclick="window.print()">🖨️ Print Bill</button>
+      <button class="btn btn-secondary" onclick="downloadBillHTML()">⬇️ Download Bill</button>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- SAVE TOAST -->
+<div class="save-toast" id="save-toast">✅ Analysis saved!</div>
+
+<!-- REVIEW PROMPT POPUP -->
+<div id="review-popup" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:20px;">
+  <div style="background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:28px 24px;max-width:360px;width:100%;position:relative;box-shadow:0 8px 40px rgba(0,0,0,0.5);">
+    <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);border-radius:16px 16px 0 0;"></div>
+    <div style="text-align:center;margin-bottom:16px;">
+      <div style="font-size:32px;margin-bottom:8px;">⭐</div>
+      <div style="font-family:'DM Serif Display',serif;font-size:20px;color:var(--white);margin-bottom:6px;">Enjoying the App?</div>
+      <div style="font-size:13px;color:var(--dim);font-weight:300;line-height:1.6;">Your feedback helps MSPS-Smart Volt Energy Solutions improve. Take a moment to leave a review?</div>
+    </div>
+    <button class="btn btn-primary" onclick="closeReviewPopup(true)" style="margin-bottom:10px;">💬 Write a Review</button>
+    <button class="btn btn-secondary" onclick="closeReviewPopup(false)" style="width:100%;text-align:center;justify-content:center;">⏭ Skip for Now</button>
+  </div>
+</div>
+
+<!-- ====== REVIEW PAGE ====== -->
+<div class="page" id="page-review">
+  <div class="review-wrap">
+    <div class="review-hero">
+      <h2>User <span>Reviews</span></h2>
+      <p>Share your experience — stored securely in the cloud</p>
+      <button class="btn btn-danger print-hide" onclick="navigateTo('app')" style="margin-top:12px;font-size:12px;padding:8px 20px;min-height:36px;width:auto;">⏭ Skip Reviews</button>
+    </div>
+    <div class="review-grid">
+      <div class="review-form-panel">
+        <div class="panel-title">Write a Review</div>
+        <div class="alert alert-error" id="review-error"></div>
+        <div class="alert alert-success" id="review-success"></div>
+        <div class="form-group">
+          <label>Your Rating</label>
+          <div class="stars-row" id="star-input">
+            <button class="star-btn" onclick="setRating(1)">★</button>
+            <button class="star-btn" onclick="setRating(2)">★</button>
+            <button class="star-btn" onclick="setRating(3)">★</button>
+            <button class="star-btn" onclick="setRating(4)">★</button>
+            <button class="star-btn" onclick="setRating(5)">★</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="review-category">
+            <option value="General">General Experience</option>
+            <option value="UI/UX">Interface & Design</option>
+            <option value="Accuracy">Bill Accuracy</option>
+            <option value="Performance">Performance & Speed</option>
+            <option value="Features">Features & Tools</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Review Title</label><input type="text" id="review-title" placeholder="Summarize your experience..." maxlength="100" /></div>
+        <div class="form-group"><label>Your Review</label><textarea id="review-body" placeholder="Tell us about your experience..." maxlength="500"></textarea></div>
+        <button class="btn btn-primary" onclick="submitReview()">
+          <span class="spinner" id="review-spinner"></span>
+          <span id="review-btn-text">💬 Submit Review</span>
+        </button>
+      </div>
+      <div class="reviews-list-panel">
+        <div class="panel-title">Community Reviews</div>
+        <div class="rating-summary-wrap" id="rating-summary-wrap"></div>
+        <div id="reviews-container"><div class="loading-msg">⚡ Loading reviews...</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== HISTORY PAGE ====== -->
+<div class="page" id="page-history">
+  <div class="history-wrap">
+    <div class="history-hero">
+      <h2>Analysis <span>History</span></h2>
+      <p>All your saved energy analyses — stored in PostgreSQL</p>
+    </div>
+    <div class="history-filter-bar">
+      <span class="history-count-badge" id="history-count-badge">Loading...</span>
+    </div>
+    <div class="history-grid" id="history-grid">
+      <div class="loading-msg" style="grid-column:1/-1;">⚡ Loading your history...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== ADMIN PAGE ====== -->
+<div class="page" id="page-admin">
+  <div class="admin-wrap">
+    <div class="history-hero">
+      <h2>Admin <span>Dashboard</span></h2>
+      <p>Monitor platform activity and manage global tariff rates</p>
+    </div>
+
+    <div class="admin-toolbar">
+      <input type="text" id="admin-user-search" placeholder="Search user by name or email..." oninput="renderAdminUsers()" />
+      <button class="btn btn-secondary print-hide" style="width:auto;" onclick="loadAdminPanel()">Refresh Data</button>
+    </div>
+
+    <div class="admin-stats-grid">
+      <div class="stat-card"><span class="stat-value" id="admin-stat-users">0</span><span class="stat-label">Users</span></div>
+      <div class="stat-card"><span class="stat-value" id="admin-stat-analyses">0</span><span class="stat-label">Analyses</span></div>
+      <div class="stat-card"><span class="stat-value" id="admin-stat-reviews">0</span><span class="stat-label">Reviews</span></div>
+      <div class="stat-card"><span class="stat-value" id="admin-stat-payments">0</span><span class="stat-label">Payments</span></div>
+      <div class="stat-card"><span class="stat-value" id="admin-stat-loans">0</span><span class="stat-label">Loans</span></div>
+    </div>
+
+    <div class="admin-grid">
+      <div class="panel">
+        <div class="panel-title">Global Tariff Management</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <div class="form-group"><label>Residential</label><input type="number" id="admin-res-rate" step="0.01" /></div>
+          <div class="form-group"><label>Commercial</label><input type="number" id="admin-com-rate" step="0.01" /></div>
+          <div class="form-group"><label>Industrial</label><input type="number" id="admin-ind-rate" step="0.01" /></div>
+        </div>
+        <button class="btn btn-primary print-hide" onclick="saveGlobalRates()">Save Global Rates</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Recent Users</div>
+        <div class="admin-list" id="admin-users-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Recent Reviews</div>
+        <div class="admin-list" id="admin-reviews-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Loan Applications</div>
+        <div class="admin-list" id="admin-loans-list"></div>
+      </div>
+    </div>
+
+    <div id="admin-content"></div>
+  </div>
+</div>
+
+<!-- AUTO-RATE SCRIPT (place before app.js) -->
+<script>
+// Load saved rates from localStorage if available
+function loadSavedRates() {
+  const savedRes = localStorage.getItem('resRate');
+  const savedCom = localStorage.getItem('comRate');
+  const savedInd = localStorage.getItem('indRate');
+  
+  if (savedRes) document.getElementById('resRate').value = savedRes;
+  if (savedCom) document.getElementById('comRate').value = savedCom;
+  if (savedInd) document.getElementById('indRate').value = savedInd;
+}
+
+function saveRatesLocally() {
+  localStorage.setItem('resRate', document.getElementById('resRate').value);
+  localStorage.setItem('comRate', document.getElementById('comRate').value);
+  localStorage.setItem('indRate', document.getElementById('indRate').value);
+}
+
+// Function to update rate based on connection type
+function updateRateByConnectionType() {
+  const connectionType = document.getElementById('connection-type').value;
+  const rateInput = document.getElementById('rate');
+  const rateLabel = document.getElementById('rate-auto-label');
+  
+  let rate = 6.50; // Default
+  if (connectionType === 'residential') {
+    rate = parseFloat(document.getElementById('resRate').value) || 6.50;
+  } else if (connectionType === 'commercial') {
+    rate = parseFloat(document.getElementById('comRate').value) || 14.03;
+  } else if (connectionType === 'industrial') {
+    rate = parseFloat(document.getElementById('indRate').value) || 10.78;
+  }
+  
+  // Update the rate input
+  rateInput.value = rate.toFixed(2);
+  
+  // Update label to show it's auto-set
+  rateLabel.textContent = `(Auto: ${connectionType})`;
+
+  if (typeof window.onConnectionTypeUpdated === 'function') {
+    window.onConnectionTypeUpdated(connectionType);
+  }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+  loadSavedRates();
+  // Set initial rate based on default selection
+  updateRateByConnectionType();
+});
+</script>
+
+<script src="app.js"></script>
+</body>
+</html>
